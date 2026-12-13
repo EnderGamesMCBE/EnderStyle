@@ -1,0 +1,19 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+*.php text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.neon text eol=lf
+*.neon.dist text eol=lf
+*.lock text eol=lf
+
+# Exclude dev-only files from release archives
+/.github export-ignore
+/tests export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.php-cs-fixer.php export-ignore
+/phpstan.neon.dist export-ignore
+/STYLE.md export-ignore
+/composer.lock export-ignore

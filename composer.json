@@ -1,0 +1,40 @@
+{
+    "name": "endergamesmcbe/enderstyle",
+    "description": "A PocketMine-MP virion for runtime-themeable, surface-aware text styling.",
+    "type": "library",
+    "license": "LGPL-3.0-or-later",
+    "require": {
+        "ext-mbstring": "*",
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "2.3.6",
+        "phpunit/phpunit": "^13.4",
+        "pocketmine/pocketmine-mp": "^5.30.0"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "EnderGames\\EnderStyle\\": "src/EnderGames/EnderStyle/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EnderGames\\EnderStyle\\": "tests/phpunit/"
+        }
+    },
+    "scripts": {
+        "analyse": "vendor/bin/phpstan analyse --no-progress",
+        "test": "vendor/bin/phpunit --bootstrap vendor/autoload.php --fail-on-warning --no-progress tests/phpunit"
+    },
+    "extra": {
+        "virion": {
+            "spec": "3.0",
+            "namespace-root": "EnderGames\\EnderStyle"
+        }
+    }
+}

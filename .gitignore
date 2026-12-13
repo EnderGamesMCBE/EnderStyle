@@ -1,0 +1,15 @@
+/.vscode/*
+/.idea/*
+
+# Composer
+/vendor/*
+/composer.phar
+
+# php-cs-fixer
+/.php-cs-fixer.cache
+
+# phpunit
+/.phpunit.result.cache
+
+# Build output
+/*.phar
