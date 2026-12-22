@@ -181,8 +181,6 @@ final class Theme{
 	public static function fromArray(array $data) : self{
 		$defaults = self::DEFAULT();
 		$brandName = $defaults->brandName;
-		$chatPrefix = $defaults->chatPrefix;
-		$minContrastRatio = $defaults->minContrastRatio;
 
 		if(array_key_exists("brand-name", $data)){
 			$rawBrandName = $data["brand-name"];
@@ -195,6 +193,7 @@ final class Theme{
 			throw InvalidThemeException::at("brand-name", "must not be empty");
 		}
 
+		$chatPrefix = $defaults->chatPrefix;
 		if(array_key_exists("chat-prefix", $data)){
 			$rawChatPrefix = $data["chat-prefix"];
 			if(!is_string($rawChatPrefix)){
@@ -203,6 +202,7 @@ final class Theme{
 			$chatPrefix = $rawChatPrefix;
 		}
 
+		$minContrastRatio = $defaults->minContrastRatio;
 		if(array_key_exists("min-contrast-ratio", $data)){
 			$rawContrast = $data["min-contrast-ratio"];
 			if(!is_int($rawContrast) && !is_float($rawContrast)){
