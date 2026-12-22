@@ -53,6 +53,7 @@ final class SurfacePalette{
 		if(str_ends_with($normalized, TextFormat::ESCAPE)){
 			throw InvalidThemeException::at("brand", "must not end with a dangling formatting escape");
 		}
+
 		$this->brand = $normalized;
 	}
 
@@ -108,12 +109,14 @@ final class SurfacePalette{
 	 */
 	public function getTagTable() : array{
 		$table = [];
+
 		foreach(Tag::cases() as $tag){
 			$table[$tag->value] = $this->getCodeFor($tag);
 		}
 		foreach($this->colors->all() as $name => $color){
 			$table["<$name>"] = $color->value;
 		}
+
 		return $table;
 	}
 
@@ -129,10 +132,12 @@ final class SurfacePalette{
 			if($code === TextFormat::RESET || isset(TextFormat::FORMATS[$code])){
 				continue;
 			}
+
 			$color = TextColor::tryFrom($code);
 			if($color === null){
 				throw InvalidThemeException::at("$path.brand", "unknown formatting code '$code'");
 			}
+
 			$ratio = $surface->getContrastRatio($color);
 			if($ratio < $minContrast){
 				throw InvalidThemeException::at(
@@ -148,6 +153,7 @@ final class SurfacePalette{
 				);
 			}
 		}
+
 		$this->tones->validateFor($surface, "$path.tones", $minContrast);
 		$this->colors->validateFor($surface, "$path.colors", $minContrast);
 	}

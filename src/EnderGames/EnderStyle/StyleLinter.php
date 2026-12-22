@@ -54,13 +54,16 @@ final class StyleLinter{
 		if(preg_match_all(self::TAG_PATTERN, $text, $matches) < 1){
 			return [];
 		}
+
 		$theme = ($style ?? Style::getInstance())->getTheme();
 		$unknown = [];
+
 		foreach($matches[0] as $tag){
 			if(!$theme->isKnownTag($tag)){
 				$unknown[$tag] = true;
 			}
 		}
+
 		return array_keys($unknown);
 	}
 
@@ -79,13 +82,14 @@ final class StyleLinter{
 		$theme = ($style ?? Style::getInstance())->getTheme();
 		$threshold = $minContrast ?? $theme->minContrastRatio;
 		$rendered = strtr($text, $theme->getTagTable($surface));
-
 		$bad = [];
+
 		foreach(Formatting::extractCodes($rendered) as $code){
 			if(!$surface->isReadableCode($code, $threshold)){
 				$bad[$code] = true;
 			}
 		}
+
 		if(str_contains($text, "<color:") && preg_match_all(self::TAG_PATTERN, $text, $matches) > 0){
 			foreach($matches[0] as $tag){
 				$inline = TextColor::tryFromInlineTag($tag);
@@ -94,6 +98,7 @@ final class StyleLinter{
 				}
 			}
 		}
+
 		return array_keys($bad);
 	}
 
@@ -104,8 +109,10 @@ final class StyleLinter{
 		if($text === "" || Formatting::containsRawCodes($text)){
 			return false;
 		}
+
 		$theme = ($style ?? Style::getInstance())->getTheme();
 		$table = [];
+
 		foreach(Tag::cases() as $tag){
 			if($tag->isFormattingOnly()){
 				$table[$tag->value] = "";
@@ -117,6 +124,7 @@ final class StyleLinter{
 		foreach(TextColor::cases() as $color){
 			$table[$color->getInlineTag()] = "";
 		}
+
 		return strtr($text, $table) === "";
 	}
 }

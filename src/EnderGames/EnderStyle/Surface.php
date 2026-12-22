@@ -121,11 +121,13 @@ enum Surface{
 	 */
 	public function getReadableColors(float $minContrast = self::DEFAULT_MIN_CONTRAST) : array{
 		$colors = [];
+
 		foreach(TextColor::cases() as $color){
 			if($this->isReadableColor($color, $minContrast)){
 				$colors[] = $color;
 			}
 		}
+
 		return $colors;
 	}
 
@@ -134,6 +136,7 @@ enum Surface{
 	 */
 	public function getReadableCodes(float $minContrast = self::DEFAULT_MIN_CONTRAST) : array{
 		$codes = [];
+
 		foreach($this->getReadableColors($minContrast) as $color){
 			$codes[] = $color->value;
 		}
@@ -141,6 +144,7 @@ enum Surface{
 			$codes[] = $format;
 		}
 		$codes[] = TextFormat::RESET;
+
 		return $codes;
 	}
 
@@ -148,6 +152,7 @@ enum Surface{
 		if($code === TextFormat::RESET || isset(TextFormat::FORMATS[$code])){
 			return true;
 		}
+
 		return TextColor::tryFrom($code)?->isReadableOn($this, $minContrast) ?? false;
 	}
 

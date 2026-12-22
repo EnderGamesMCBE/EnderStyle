@@ -71,6 +71,7 @@ final class Theme{
 		}
 
 		$this->brandName = $brandName;
+
 		foreach($this->dark->colors->getTagNames() as $name){
 			if(!$this->light->colors->has($name)){
 				throw InvalidThemeException::at(
@@ -79,6 +80,7 @@ final class Theme{
 				);
 			}
 		}
+
 		foreach($this->light->colors->getTagNames() as $name){
 			if(!$this->dark->colors->has($name)){
 				throw InvalidThemeException::at(
@@ -90,11 +92,13 @@ final class Theme{
 
 		if(preg_match_all(StyleLinter::TAG_PATTERN, $chatPrefix, $matches) > 0){
 			$unknownTags = [];
+
 			foreach($matches[0] as $tag){
 				if(!$this->isKnownTag($tag)){
 					$unknownTags[$tag] = true;
 					continue;
 				}
+
 				$inline = TextColor::tryFromInlineTag($tag);
 				if($inline !== null){
 					$ratio = Surface::DARK->getContrastRatio($inline);
@@ -112,6 +116,7 @@ final class Theme{
 					}
 				}
 			}
+
 			if($unknownTags !== []){
 				throw InvalidThemeException::at("chat-prefix", "contains unknown tags: " . implode(", ", array_keys($unknownTags)));
 			}
@@ -150,6 +155,7 @@ final class Theme{
 		if(Tag::tryFrom($tag) !== null || TextColor::tryFromInlineTag($tag) !== null){
 			return true;
 		}
+
 		return str_starts_with($tag, "<") && str_ends_with($tag, ">") && $this->dark->colors->has(substr($tag, 1, -1));
 	}
 
@@ -174,8 +180,10 @@ final class Theme{
 	 */
 	public static function fromArray(array $data) : self{
 		$defaults = self::DEFAULT();
-
 		$brandName = $defaults->brandName;
+		$chatPrefix = $defaults->chatPrefix;
+		$minContrastRatio = $defaults->minContrastRatio;
+
 		if(array_key_exists("brand-name", $data)){
 			$rawBrandName = $data["brand-name"];
 			if(!is_string($rawBrandName)){
@@ -187,7 +195,6 @@ final class Theme{
 			throw InvalidThemeException::at("brand-name", "must not be empty");
 		}
 
-		$chatPrefix = $defaults->chatPrefix;
 		if(array_key_exists("chat-prefix", $data)){
 			$rawChatPrefix = $data["chat-prefix"];
 			if(!is_string($rawChatPrefix)){
@@ -196,7 +203,6 @@ final class Theme{
 			$chatPrefix = $rawChatPrefix;
 		}
 
-		$minContrastRatio = $defaults->minContrastRatio;
 		if(array_key_exists("min-contrast-ratio", $data)){
 			$rawContrast = $data["min-contrast-ratio"];
 			if(!is_int($rawContrast) && !is_float($rawContrast)){
@@ -243,6 +249,7 @@ final class Theme{
 	 */
 	private static function encodePalette(SurfacePalette $palette) : array{
 		$colors = [];
+
 		foreach($palette->colors->getTagNames() as $name){
 			$color = $palette->colors->get($name);
 			if($color !== null){
@@ -269,6 +276,7 @@ final class Theme{
 	 */
 	private static function decodePalette(array $data, SurfacePalette $defaults, string $path) : SurfacePalette{
 		$brand = $defaults->brand;
+
 		if(array_key_exists("brand", $data)){
 			$rawBrand = $data["brand"];
 			if(!is_string($rawBrand)){
@@ -303,6 +311,7 @@ final class Theme{
 	 */
 	private static function decodeColors(array $data, ColorPalette $defaults, string $path) : ColorPalette{
 		$colors = $defaults;
+
 		foreach($data as $key => $raw){
 			if(!is_string($key)){
 				throw InvalidThemeException::at($path, "colour tag key must be a string");
@@ -310,13 +319,16 @@ final class Theme{
 			if(!is_string($raw)){
 				throw InvalidThemeException::at("$path.$key", "must be a colour string, got " . get_debug_type($raw));
 			}
+
 			$parsed = TextColor::tryParse($raw) ?? throw InvalidThemeException::at("$path.$key", "unknown colour '$raw'");
+
 			try{
 				$colors = $colors->with($key, $parsed);
 			}catch(InvalidThemeException $e){
 				throw InvalidThemeException::at("$path.$key", $e->getMessage());
 			}
 		}
+
 		return $colors;
 	}
 
@@ -328,10 +340,12 @@ final class Theme{
 		if(!array_key_exists($key, $data)){
 			return [];
 		}
+
 		$value = $data[$key];
 		if(!is_array($value)){
 			throw InvalidThemeException::at($path ?? $key, "must be a mapping, got " . get_debug_type($value));
 		}
+
 		return $value;
 	}
 
@@ -342,10 +356,12 @@ final class Theme{
 		if(!array_key_exists($key, $data)){
 			return $default;
 		}
+
 		$raw = $data[$key];
 		if(!is_string($raw)){
 			throw InvalidThemeException::at("$path.$key", "must be a colour string, got " . get_debug_type($raw));
 		}
+
 		return TextColor::tryParse($raw) ?? throw InvalidThemeException::at("$path.$key", "unknown colour '$raw'");
 	}
 
@@ -354,6 +370,7 @@ final class Theme{
 	 */
 	public function getStripTable() : array{
 		$table = [];
+
 		foreach(Tag::cases() as $tag){
 			$table[$tag->value] = $tag === Tag::BRAND ? $this->brandName : "";
 		}
@@ -363,6 +380,7 @@ final class Theme{
 		foreach(TextColor::cases() as $color){
 			$table[$color->getInlineTag()] = "";
 		}
+
 		return $table;
 	}
 }

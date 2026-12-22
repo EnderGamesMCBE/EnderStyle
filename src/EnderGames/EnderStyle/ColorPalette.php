@@ -57,6 +57,7 @@ final class ColorPalette{
 				throw InvalidThemeException::at("colors.$name", "tag name collides with built-in tag '<$name>'");
 			}
 		}
+
 		$this->colors = $colors;
 	}
 
@@ -106,8 +107,10 @@ final class ColorPalette{
 		if(!isset($this->colors[$name])){
 			return $this;
 		}
+
 		$colors = $this->colors;
 		unset($colors[$name]);
+
 		return new self($colors);
 	}
 

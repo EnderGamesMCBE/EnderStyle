@@ -60,6 +60,7 @@ final class Formatting{
 		if(!str_contains($text, TextFormat::ESCAPE)){
 			return $text;
 		}
+
 		return preg_replace('/' . TextFormat::ESCAPE . '.|' . TextFormat::ESCAPE . '/u', "", $text) ?? "";
 	}
 
@@ -72,14 +73,17 @@ final class Formatting{
 		if(!str_contains($text, TextFormat::ESCAPE)){
 			return [];
 		}
+
 		$pattern = '/' . TextFormat::ESCAPE . './u';
 		$matched = preg_match_all($pattern, $text, $matches);
+
 		if($matched === false){
 			$matched = preg_match_all($pattern, mb_scrub($text, "UTF-8"), $matches);
 		}
 		if($matched === false || $matched < 1){
 			return [];
 		}
+
 		return $matches[0];
 	}
 
@@ -91,6 +95,7 @@ final class Formatting{
 		if(!str_contains($text, "&")){
 			return $text;
 		}
+
 		return preg_replace_callback(
 			'/&([0-9a-v])/i',
 			static function(array $matches) : string{
@@ -98,6 +103,7 @@ final class Formatting{
 				if(TextColor::tryFrom($candidate) !== null || isset(TextFormat::FORMATS[$candidate]) || $candidate === TextFormat::RESET){
 					return $candidate;
 				}
+
 				return $matches[0];
 			},
 			$text

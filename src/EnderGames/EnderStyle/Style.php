@@ -138,6 +138,7 @@ final class Style{
 		if(count($values) === 0){
 			return $rendered;
 		}
+
 		return strtr($rendered, self::sanitizeValues($values));
 	}
 
@@ -189,6 +190,7 @@ final class Style{
 		if(count($values) === 0){
 			return $plain;
 		}
+
 		return strtr($plain, self::sanitizeValues($values));
 	}
 
@@ -198,9 +200,11 @@ final class Style{
 	 */
 	private static function sanitizeValues(array $values) : array{
 		$safe = [];
+
 		foreach($values as $placeholder => $value){
 			$safe[$placeholder] = is_string($value) ? Formatting::stripCodes($value) : (string) $value;
 		}
+
 		return $safe;
 	}
 }

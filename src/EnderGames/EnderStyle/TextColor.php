@@ -137,14 +137,17 @@ enum TextColor : string{
 		if(str_starts_with($normalized, TextFormat::ESCAPE)){
 			return self::tryFrom($normalized);
 		}
+
 		/** @var array<string, self>|null $byName */
 		static $byName = null;
+
 		if($byName === null){
 			$byName = [];
 			foreach(self::cases() as $case){
 				$byName[strtolower($case->name)] = $case;
 			}
 		}
+
 		return $byName[$normalized] ?? null;
 	}
 
@@ -155,14 +158,17 @@ enum TextColor : string{
 		if(!str_starts_with($tag, "<color:") || !str_ends_with($tag, ">")){
 			return null;
 		}
+
 		/** @var array<string, self>|null $byCanonicalName */
 		static $byCanonicalName = null;
+
 		if($byCanonicalName === null){
 			$byCanonicalName = [];
 			foreach(self::cases() as $case){
 				$byCanonicalName[$case->getCanonicalName()] = $case;
 			}
 		}
+
 		return $byCanonicalName[substr($tag, 7, -1)] ?? null;
 	}
 

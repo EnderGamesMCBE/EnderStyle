@@ -61,6 +61,7 @@ final class TextFitter{
 		if($maxVisibleChars < 0){
 			throw new \InvalidArgumentException("Max visible length must be 0 or more, got $maxVisibleChars");
 		}
+
 		$lines = explode(TextFormat::EOL, Formatting::normalizeLineEndings($text));
 		if($maxVisibleChars === 0){
 			return implode(TextFormat::EOL, array_fill(0, count($lines), ""));
@@ -77,6 +78,7 @@ final class TextFitter{
 					$lines[$index] = $cleanLine;
 					continue;
 				}
+
 				$lines[$index] = mb_substr($cleanLine, 0, $keep, "UTF-8") . ($useEllipsis ? $ellipsis : "");
 				continue;
 			}
@@ -90,8 +92,10 @@ final class TextFitter{
 			if($chars === false){
 				$chars = preg_split('//u', mb_scrub($line, "UTF-8"), -1, PREG_SPLIT_NO_EMPTY);
 			}
+
 			$cut = "";
 			$visible = 0;
+
 			for($n = 0, $count = $chars === false ? 0 : count($chars); $n < $count && $visible < $keep; ++$n){
 				$char = $chars[$n];
 				if($char === TextFormat::ESCAPE){
@@ -103,8 +107,10 @@ final class TextFitter{
 					++$visible;
 				}
 			}
+
 			$lines[$index] = $useEllipsis ? $cut . $ellipsis : $cut;
 		}
+
 		return implode(TextFormat::EOL, $lines);
 	}
 }
