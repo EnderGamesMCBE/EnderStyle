@@ -24,9 +24,16 @@ declare(strict_types=1);
 
 namespace EnderGames\EnderStyle;
 
+use pocketmine\utils\TextFormat;
+use function array_key_exists;
 use function array_keys;
+use function get_debug_type;
 use function implode;
+use function is_array;
 use function is_finite;
+use function is_float;
+use function is_int;
+use function is_string;
 use function preg_match_all;
 use function sprintf;
 use function str_ends_with;
@@ -158,6 +165,188 @@ final class Theme{
 	 */
 	public function getTagTable(Surface $surface) : array{
 		return $this->getPalette($surface)->getTagTable();
+	}
+
+	/**
+	 * Decodes a serialized theme array (such as a cross-plugin payload or YAML config) into a validated {@see Theme}.
+	 *
+	 * @param array<mixed> $data
+	 */
+	public static function fromArray(array $data) : self{
+		$defaults = self::DEFAULT();
+
+		$brandName = $defaults->brandName;
+		if(array_key_exists("brand-name", $data)){
+			$rawBrandName = $data["brand-name"];
+			if(!is_string($rawBrandName)){
+				throw InvalidThemeException::at("brand-name", "must be a string, got " . get_debug_type($rawBrandName));
+			}
+			$brandName = $rawBrandName;
+		}
+		if($brandName === ""){
+			throw InvalidThemeException::at("brand-name", "must not be empty");
+		}
+
+		$chatPrefix = $defaults->chatPrefix;
+		if(array_key_exists("chat-prefix", $data)){
+			$rawChatPrefix = $data["chat-prefix"];
+			if(!is_string($rawChatPrefix)){
+				throw InvalidThemeException::at("chat-prefix", "must be a string, got " . get_debug_type($rawChatPrefix));
+			}
+			$chatPrefix = $rawChatPrefix;
+		}
+
+		$minContrastRatio = $defaults->minContrastRatio;
+		if(array_key_exists("min-contrast-ratio", $data)){
+			$rawContrast = $data["min-contrast-ratio"];
+			if(!is_int($rawContrast) && !is_float($rawContrast)){
+				throw InvalidThemeException::at("min-contrast-ratio", "must be a number, got " . get_debug_type($rawContrast));
+			}
+			$minContrastRatio = (float) $rawContrast;
+		}
+
+		$darkDefaults = SurfacePalette::DEFAULT_DARK()->with(brand: TextFormat::BOLD . TextColor::WHITE->value . $brandName);
+		$lightDefaults = SurfacePalette::DEFAULT_LIGHT()->with(brand: TextFormat::BOLD . TextColor::BLACK->value . $brandName);
+
+		return new self(
+			$brandName,
+			$chatPrefix,
+			self::decodePalette(self::mappingField($data, "dark"), $darkDefaults, "dark"),
+			self::decodePalette(self::mappingField($data, "light"), $lightDefaults, "light"),
+			$minContrastRatio
+		);
+	}
+
+	/**
+	 * Serializes this theme to a shading-safe native array suitable for {@see self::fromArray()}.
+	 *
+	 * @return array{
+	 *     brand-name: non-empty-string,
+	 *     chat-prefix: string,
+	 *     min-contrast-ratio: float,
+	 *     dark: array{brand: string, tones: array<string, string>, colors: array<string, string>},
+	 *     light: array{brand: string, tones: array<string, string>, colors: array<string, string>}
+	 * }
+	 */
+	public function toArray() : array{
+		return [
+			"brand-name" => $this->brandName,
+			"chat-prefix" => $this->chatPrefix,
+			"min-contrast-ratio" => $this->minContrastRatio,
+			"dark" => self::encodePalette($this->dark),
+			"light" => self::encodePalette($this->light),
+		];
+	}
+
+	/**
+	 * @return array{brand: string, tones: array<string, string>, colors: array<string, string>}
+	 */
+	private static function encodePalette(SurfacePalette $palette) : array{
+		$colors = [];
+		foreach($palette->colors->getTagNames() as $name){
+			$color = $palette->colors->get($name);
+			if($color !== null){
+				$colors[$name] = $color->getCanonicalName();
+			}
+		}
+
+		return [
+			"brand" => $palette->brand,
+			"tones" => [
+				"plain" => $palette->tones->plain->getCanonicalName(),
+				"dim" => $palette->tones->dim->getCanonicalName(),
+				"value" => $palette->tones->value->getCanonicalName(),
+				"ok" => $palette->tones->ok->getCanonicalName(),
+				"error" => $palette->tones->error->getCanonicalName(),
+				"warning" => $palette->tones->warning->getCanonicalName(),
+			],
+			"colors" => $colors,
+		];
+	}
+
+	/**
+	 * @param array<mixed> $data
+	 */
+	private static function decodePalette(array $data, SurfacePalette $defaults, string $path) : SurfacePalette{
+		$brand = $defaults->brand;
+		if(array_key_exists("brand", $data)){
+			$rawBrand = $data["brand"];
+			if(!is_string($rawBrand)){
+				throw InvalidThemeException::at("$path.brand", "must be a string, got " . get_debug_type($rawBrand));
+			}
+			$brand = $rawBrand;
+		}
+
+		return new SurfacePalette(
+			$brand,
+			self::decodeTones(self::mappingField($data, "tones", "$path.tones"), $defaults->tones, "$path.tones"),
+			self::decodeColors(self::mappingField($data, "colors", "$path.colors"), $defaults->colors, "$path.colors")
+		);
+	}
+
+	/**
+	 * @param array<mixed> $data
+	 */
+	private static function decodeTones(array $data, TonePalette $defaults, string $path) : TonePalette{
+		return new TonePalette(
+			plain: self::colorField($data, "plain", $defaults->plain, $path),
+			dim: self::colorField($data, "dim", $defaults->dim, $path),
+			value: self::colorField($data, "value", $defaults->value, $path),
+			ok: self::colorField($data, "ok", $defaults->ok, $path),
+			error: self::colorField($data, "error", $defaults->error, $path),
+			warning: self::colorField($data, "warning", $defaults->warning, $path)
+		);
+	}
+
+	/**
+	 * @param array<mixed> $data
+	 */
+	private static function decodeColors(array $data, ColorPalette $defaults, string $path) : ColorPalette{
+		$colors = $defaults;
+		foreach($data as $key => $raw){
+			if(!is_string($key)){
+				throw InvalidThemeException::at($path, "colour tag key must be a string");
+			}
+			if(!is_string($raw)){
+				throw InvalidThemeException::at("$path.$key", "must be a colour string, got " . get_debug_type($raw));
+			}
+			$parsed = TextColor::tryParse($raw) ?? throw InvalidThemeException::at("$path.$key", "unknown colour '$raw'");
+			try{
+				$colors = $colors->with($key, $parsed);
+			}catch(InvalidThemeException $e){
+				throw InvalidThemeException::at("$path.$key", $e->getMessage());
+			}
+		}
+		return $colors;
+	}
+
+	/**
+	 * @param array<mixed> $data
+	 * @return array<mixed>
+	 */
+	private static function mappingField(array $data, string $key, ?string $path = null) : array{
+		if(!array_key_exists($key, $data)){
+			return [];
+		}
+		$value = $data[$key];
+		if(!is_array($value)){
+			throw InvalidThemeException::at($path ?? $key, "must be a mapping, got " . get_debug_type($value));
+		}
+		return $value;
+	}
+
+	/**
+	 * @param array<mixed> $data
+	 */
+	private static function colorField(array $data, string $key, TextColor $default, string $path) : TextColor{
+		if(!array_key_exists($key, $data)){
+			return $default;
+		}
+		$raw = $data[$key];
+		if(!is_string($raw)){
+			throw InvalidThemeException::at("$path.$key", "must be a colour string, got " . get_debug_type($raw));
+		}
+		return TextColor::tryParse($raw) ?? throw InvalidThemeException::at("$path.$key", "unknown colour '$raw'");
 	}
 
 	/**

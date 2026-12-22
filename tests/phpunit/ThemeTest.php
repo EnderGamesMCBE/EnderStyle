@@ -262,4 +262,64 @@ final class ThemeTest extends TestCase{
 			self::assertSame($expectedPath, $e->path);
 		}
 	}
+
+	public function testFromArrayAndToArrayRoundTrip() : void{
+		$custom = Theme::DEFAULT()->with(
+			brandName: "EnderGames",
+			chatPrefix: "<brand> <dim>»</> ",
+			dark: SurfacePalette::DEFAULT_DARK()->with(
+				brand: "&l&5Ender&fGames",
+				tones: TonePalette::DEFAULT_DARK()->with(value: TextColor::LIGHT_PURPLE),
+				colors: ColorPalette::DEFAULT_DARK()->with("vip", TextColor::MINECOIN_GOLD)
+			),
+			light: SurfacePalette::DEFAULT_LIGHT()->with(
+				brand: "&l&5Ender&0Games",
+				tones: TonePalette::DEFAULT_LIGHT()->with(value: TextColor::DARK_PURPLE),
+				colors: ColorPalette::DEFAULT_LIGHT()->with("vip", TextColor::DARK_RED)
+			),
+			minContrastRatio: 2.8
+		);
+
+		$decoded = Theme::fromArray($custom->toArray());
+		self::assertSame($custom->toArray(), $decoded->toArray());
+		self::assertSame($custom->dark->getCodeFor(Tag::BRAND), $decoded->dark->getCodeFor(Tag::BRAND));
+		self::assertSame($custom->light->getCodeFor(Tag::BRAND), $decoded->light->getCodeFor(Tag::BRAND));
+	}
+
+	public function testFromArrayUsesDefaultsForMissingFields() : void{
+		$decoded = Theme::fromArray(["brand-name" => "MyServer"]);
+		self::assertSame("MyServer", $decoded->brandName);
+		self::assertSame("§l§fMyServer§r§f", $decoded->dark->getCodeFor(Tag::BRAND));
+		self::assertSame("§l§0MyServer§r§0", $decoded->light->getCodeFor(Tag::BRAND));
+	}
+
+	/**
+	 * @return iterable<string, array{array<mixed>, string}>
+	 */
+	public static function invalidArrayPayloadProvider() : iterable{
+		yield "non-string brand-name" => [["brand-name" => 123], "brand-name"];
+		yield "empty brand-name" => [["brand-name" => ""], "brand-name"];
+		yield "non-string chat-prefix" => [["chat-prefix" => []], "chat-prefix"];
+		yield "non-numeric contrast" => [["min-contrast-ratio" => "high"], "min-contrast-ratio"];
+		yield "non-array dark" => [["dark" => "bad"], "dark"];
+		yield "non-string dark.brand" => [["dark" => ["brand" => 42]], "dark.brand"];
+		yield "unknown tone colour" => [["dark" => ["tones" => ["ok" => "neon_pink"]]], "dark.tones.ok"];
+		yield "non-string tone colour" => [["dark" => ["tones" => ["ok" => 123]]], "dark.tones.ok"];
+		yield "non-string colour key" => [["dark" => ["colors" => [0 => "red"]]], "dark.colors"];
+		yield "non-string colour value" => [["dark" => ["colors" => ["vip" => true]]], "dark.colors.vip"];
+		yield "unknown colour value" => [["dark" => ["colors" => ["vip" => "not_a_color"]]], "dark.colors.vip"];
+	}
+
+	/**
+	 * @param array<mixed> $payload
+	 */
+	#[DataProvider("invalidArrayPayloadProvider")]
+	public function testFromArrayRejectsInvalidPayload(array $payload, string $expectedPath) : void{
+		try{
+			Theme::fromArray($payload);
+			self::fail("Expected InvalidThemeException for path $expectedPath");
+		}catch(InvalidThemeException $e){
+			self::assertSame($expectedPath, $e->path);
+		}
+	}
 }
